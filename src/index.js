@@ -101,14 +101,19 @@ const startServer = async () => {
       throw err;
     });
 
-    httpServer.listen(PORT, () => {
+    // Bind to 0.0.0.0 so Render can route external traffic to the service.
+    httpServer.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
   } catch (error) {
-    console.error("Failed to start server:", error.message);
+    console.error("Failed to start server:", error);
     process.exit(1);
   }
 };
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled promise rejection:", reason);
+});
 
 startServer();
 
