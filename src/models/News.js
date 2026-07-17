@@ -7,6 +7,7 @@ const newsSchema = new mongoose.Schema(
     source: { type: String, default: "" },
     time: { type: String, default: "" },
     readers: { type: Number, default: 0 },
+    url: { type: String, default: "" },
   },
   { timestamps: true }
 );

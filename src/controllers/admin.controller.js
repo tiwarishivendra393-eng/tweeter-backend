@@ -733,6 +733,7 @@ const newsToJSON = (n) => ({
   source: n.source,
   time: n.time,
   readers: n.readers,
+  url: n.url || "",
   createdAt: n.createdAt,
 });
 
@@ -760,7 +761,7 @@ export const listNews = async (req, res, next) => {
 
 export const createNews = async (req, res, next) => {
   try {
-    const { title, source, time, readers } = req.body;
+    const { title, source, time, readers, url } = req.body;
     if (!title) throw new ApiError(400, "Title is required");
 
     const item = await News.create({
@@ -768,6 +769,7 @@ export const createNews = async (req, res, next) => {
       source: source || "",
       time: time || "",
       readers: readers || 0,
+      url: url || "",
     });
 
     res.status(201).json({
@@ -785,7 +787,7 @@ export const updateNews = async (req, res, next) => {
     const item = await News.findById(req.params.id);
     if (!item) throw new ApiError(404, "News not found");
 
-    const allowed = ["title", "source", "time", "readers"];
+    const allowed = ["title", "source", "time", "readers", "url"];
     for (const key of allowed) {
       if (req.body[key] !== undefined) {
         item[key] = req.body[key];

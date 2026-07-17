@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
 import ApiError from "../utils/ApiError.js";
@@ -69,6 +70,89 @@ export const getMe = async (req, res, next) => {
       success: true,
       message: "User fetched",
       data: { user: user.toPublicJSON() },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    const email = req.body.email.trim().toLowerCase();
+    const user = await User.findOne({ email }).select(
+      "+resetPasswordToken +resetPasswordExpires"
+    );
+
+    // Always return the same message so we don't reveal whether the email exists.
+    const genericMessage =
+      "If that email is registered, you will receive a password reset link.";
+
+    if (!user) {
+      return res.json({
+        success: true,
+        message: genericMessage,
+        data: {},
+      });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto
+      .createHash("sha256")
+      .update(rawToken)
+      .digest("hex");
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await user.save({ validateBeforeSave: false });
+
+    const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(
+      /\/$/,
+      ""
+    );
+    const resetUrl = `${clientUrl}/reset-password?token=${rawToken}`;
+
+    // No email provider configured yet — log the link for local/dev recovery.
+    console.log(`[password-reset] ${email}: ${resetUrl}`);
+
+    const data = {};
+    // Expose the link in non-production so the UI can show it for testing.
+    if (process.env.NODE_ENV !== "production") {
+      data.resetUrl = resetUrl;
+    }
+
+    res.json({
+      success: true,
+      message: genericMessage,
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select("+resetPasswordToken +resetPasswordExpires +password");
+
+    if (!user) {
+      throw new ApiError(400, "Invalid or expired reset link");
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+
+    const authToken = generateToken(user._id);
+
+    res.json({
+      success: true,
+      message: "Password reset successful",
+      data: { user: user.toPublicJSON(), token: authToken },
     });
   } catch (error) {
     next(error);

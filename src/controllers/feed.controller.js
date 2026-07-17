@@ -35,6 +35,7 @@ export const getNews = async (req, res, next) => {
           source: n.source,
           time: n.time,
           readers: n.readers,
+          url: n.url || "",
         })),
       },
     });

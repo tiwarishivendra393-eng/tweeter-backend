@@ -39,3 +39,22 @@ export const loginValidation = [
     .withMessage("Valid email is required"),
   body("password").notEmpty().withMessage("Password is required"),
 ];
+
+export const forgotPasswordValidation = [
+  body("email")
+    .trim()
+    .normalizeEmail()
+    .isEmail()
+    .withMessage("Valid email is required"),
+];
+
+export const resetPasswordValidation = [
+  body("token").trim().notEmpty().withMessage("Reset token is required"),
+  body("password")
+    .isLength({ min: 6, max: 72 })
+    .withMessage("Password must be between 6 and 72 characters")
+    .matches(/[a-zA-Z]/)
+    .withMessage("Password must include at least one letter")
+    .matches(/[0-9]/)
+    .withMessage("Password must include at least one number"),
+];

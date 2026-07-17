@@ -194,13 +194,20 @@ const seedTrendingAndNews = async () => {
 
   for (const n of news) {
     const existing = await News.findOne({ legacyId: n.id });
-    if (existing) continue;
+    if (existing) {
+      if (n.url && !existing.url) {
+        existing.url = n.url;
+        await existing.save();
+      }
+      continue;
+    }
     await News.create({
       legacyId: n.id,
       title: n.title,
       source: n.source,
       time: n.time,
       readers: n.readers,
+      url: n.url || "",
     });
     console.log(`Seeded news: ${n.title}`);
   }

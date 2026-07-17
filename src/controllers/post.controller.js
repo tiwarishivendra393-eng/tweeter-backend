@@ -16,20 +16,26 @@ export const getFeed = async (req, res, next) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
+    const topic = req.query.topic?.trim();
+
+    const filter = topic
+      ? { content: { $regex: topic.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }
+      : {};
 
     const [posts, total] = await Promise.all([
-      populatePost(Post.find())
+      populatePost(Post.find(filter))
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
-      Post.countDocuments(),
+      Post.countDocuments(filter),
     ]);
 
     res.json({
       success: true,
-      message: "Feed fetched",
+      message: topic ? `Posts for "${topic}" fetched` : "Feed fetched",
       data: {
         posts: posts.map((p) => formatPost(p, req.user._id)),
+        topic: topic || null,
         pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       },
     });
