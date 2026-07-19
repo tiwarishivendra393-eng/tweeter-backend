@@ -48,8 +48,30 @@ export const forgotPasswordValidation = [
     .withMessage("Valid email is required"),
 ];
 
+export const verifyOtpValidation = [
+  body("email")
+    .trim()
+    .normalizeEmail()
+    .isEmail()
+    .withMessage("Valid email is required"),
+  body("code")
+    .trim()
+    .matches(/^\d{6}$/)
+    .withMessage("Enter the 6-digit code"),
+];
+
+export const recoveryLoginValidation = [
+  body("recoveryToken")
+    .trim()
+    .notEmpty()
+    .withMessage("Recovery token is required"),
+];
+
 export const resetPasswordValidation = [
-  body("token").trim().notEmpty().withMessage("Reset token is required"),
+  body("recoveryToken")
+    .trim()
+    .notEmpty()
+    .withMessage("Recovery token is required"),
   body("password")
     .isLength({ min: 6, max: 72 })
     .withMessage("Password must be between 6 and 72 characters")

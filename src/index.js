@@ -22,6 +22,7 @@ import savedRoutes from "./routes/saved.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import { initMessageSocket } from "./sockets/message.socket.js";
 import { authLimiter, apiLimiter } from "./middleware/rateLimiter.js";
+import { corsOriginCallback, getAllowedOrigins } from "./utils/corsOrigins.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,7 +32,7 @@ const httpServer = createServer(app);
 
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: getAllowedOrigins(),
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   },
 });
@@ -48,7 +49,7 @@ app.use(
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: corsOriginCallback,
     credentials: true,
   })
 );
@@ -104,6 +105,15 @@ const startServer = async () => {
     // Bind to 0.0.0.0 so Render can route external traffic to the service.
     httpServer.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
+      if (process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()) {
+        console.log(`Email: SMTP ready (${process.env.SMTP_USER.trim()})`);
+      } else if (process.env.RESEND_API_KEY?.trim()) {
+        console.log("Email: Resend ready");
+      } else {
+        console.warn(
+          "Email: NOT configured — set SMTP_USER and SMTP_PASS (Gmail App Password) in backend/.env"
+        );
+      }
     });
   } catch (error) {
     console.error("Failed to start server:", error);
