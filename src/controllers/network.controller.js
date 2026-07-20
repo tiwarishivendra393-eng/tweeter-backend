@@ -130,7 +130,7 @@ export const getPendingRequests = async (req, res, next) => {
       recipient: req.user._id,
       status: "pending",
     })
-      .populate("requester", "name headline avatar")
+      .populate("requester", "name username headline avatar")
       .sort({ createdAt: -1 });
 
     res.json({
@@ -155,7 +155,7 @@ export const getConnections = async (req, res, next) => {
     const connections = await Connection.find({
       status: "accepted",
       $or: [{ requester: req.user._id }, { recipient: req.user._id }],
-    }).populate("requester recipient", "name headline avatar");
+    }).populate("requester recipient", "name username headline avatar");
 
     const users = connections.map((c) => {
       const other = c.requester._id.equals(req.user._id)

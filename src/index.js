@@ -22,7 +22,7 @@ import savedRoutes from "./routes/saved.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import { initMessageSocket } from "./sockets/message.socket.js";
 import { authLimiter, apiLimiter } from "./middleware/rateLimiter.js";
-import { corsOriginCallback, getAllowedOrigins } from "./utils/corsOrigins.js";
+import { corsOriginCallback } from "./utils/corsOrigins.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,7 +32,7 @@ const httpServer = createServer(app);
 
 const io = new Server(httpServer, {
   cors: {
-    origin: getAllowedOrigins(),
+    origin: corsOriginCallback,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   },
 });

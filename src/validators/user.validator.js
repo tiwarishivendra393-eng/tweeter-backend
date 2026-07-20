@@ -13,6 +13,19 @@ const imageUrlOrUpload = (label) => (value) => {
 
 export const updateUserValidation = [
   body("name").optional().trim().notEmpty().withMessage("Name cannot be empty"),
+  body("username")
+    .optional()
+    .trim()
+    .customSanitizer((value) =>
+      String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, "")
+    )
+    .matches(/^[a-z0-9_]{3,20}$/)
+    .withMessage(
+      "Username must be 3–20 characters: lowercase letters, numbers, and underscores only"
+    ),
   body("headline").optional().trim(),
   body("about").optional().trim(),
   body("location").optional().trim(),

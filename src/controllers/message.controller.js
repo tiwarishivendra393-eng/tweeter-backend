@@ -23,7 +23,7 @@ export const getConversations = async (req, res, next) => {
     const conversations = await Conversation.find({
       participants: req.user._id,
     })
-      .populate("participants", "name headline avatar")
+      .populate("participants", "name username headline avatar")
       .sort({ lastMessageAt: -1 });
 
     const withUnread = await Promise.all(
@@ -79,7 +79,7 @@ export const getMessages = async (req, res, next) => {
 
     const participant = await Conversation.findById(req.params.id).populate(
       "participants",
-      "name headline avatar"
+      "name username headline avatar"
     );
 
     res.json({
@@ -141,13 +141,13 @@ export const createConversation = async (req, res, next) => {
 
     let conversation = await Conversation.findOne({
       participants: { $all: [req.user._id, participantId] },
-    }).populate("participants", "name headline avatar");
+    }).populate("participants", "name username headline avatar");
 
     if (!conversation) {
       conversation = await Conversation.create({
         participants: [req.user._id, participantId],
       });
-      await conversation.populate("participants", "name headline avatar");
+      await conversation.populate("participants", "name username headline avatar");
     }
 
     res.status(201).json({

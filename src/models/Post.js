@@ -58,6 +58,7 @@ postSchema.methods.toPublicJSON = function (currentUserId) {
         ? {
             id: c.user._id.toString(),
             name: c.user.name,
+            username: c.user.username || "",
             avatar: c.user.avatar,
           }
         : null,
@@ -67,8 +68,12 @@ postSchema.methods.toPublicJSON = function (currentUserId) {
       ? {
           id: author._id.toString(),
           name: author.name,
+          username: author.username || "",
           headline: author.headline,
-          avatar: author.avatar,
+          avatar:
+            author.avatar && String(author.avatar).trim()
+              ? author.avatar
+              : `https://ui-avatars.com/api/?name=${encodeURIComponent(author.name)}&background=6366f1&color=fff&size=128`,
         }
       : null,
   };

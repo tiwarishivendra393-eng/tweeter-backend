@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import Connection from "../models/Connection.js";
 import ApiError from "../utils/ApiError.js";
+import { normalizeUsername } from "../utils/username.js";
 
 const getConnectionsCount = async (userId) => {
   return Connection.countDocuments({
@@ -35,9 +36,28 @@ export const updateUser = async (req, res, next) => {
       throw new ApiError(403, "Not authorized to update this profile");
     }
 
+    if (req.body.username !== undefined) {
+      const username = normalizeUsername(req.body.username);
+      const taken = await User.findOne({
+        username,
+        _id: { $ne: req.user._id },
+      });
+      if (taken) {
+        throw new ApiError(400, "Username already taken");
+      }
+      req.user.username = username;
+    }
+
     const allowed = [
-      "name", "headline", "about", "location", "avatar", "coverPhoto",
-      "experience", "education", "skills",
+      "name",
+      "headline",
+      "about",
+      "location",
+      "avatar",
+      "coverPhoto",
+      "experience",
+      "education",
+      "skills",
     ];
 
     allowed.forEach((field) => {
@@ -54,6 +74,9 @@ export const updateUser = async (req, res, next) => {
       data: { user: await formatUser(req.user) },
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return next(new ApiError(400, "Username already taken"));
+    }
     next(error);
   }
 };
@@ -72,6 +95,7 @@ export const searchUsers = async (req, res, next) => {
     const users = await User.find({
       $or: [
         { name: { $regex: q, $options: "i" } },
+        { username: { $regex: q.replace(/^@/, ""), $options: "i" } },
         { headline: { $regex: q, $options: "i" } },
       ],
     }).limit(10);

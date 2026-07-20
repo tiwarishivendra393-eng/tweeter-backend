@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { defaultAvatarUrl } from "../utils/avatar.js";
 
 const experienceSchema = new mongoose.Schema(
   {
@@ -24,6 +25,16 @@ const userSchema = new mongoose.Schema(
   {
     legacyId: { type: String, unique: true, sparse: true },
     name: { type: String, required: true, trim: true },
+    username: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      minlength: 3,
+      maxlength: 20,
+      match: [/^[a-z0-9_]+$/, "Username can only contain lowercase letters, numbers, and underscores"],
+    },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, minlength: 6, select: false },
     headline: { type: String, default: "" },
@@ -59,13 +70,18 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 userSchema.methods.toPublicJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  const avatar =
+    obj.avatar && String(obj.avatar).trim()
+      ? obj.avatar
+      : defaultAvatarUrl(obj.name);
   return {
     id: obj._id.toString(),
     legacyId: obj.legacyId,
     name: obj.name,
+    username: obj.username || "",
     email: obj.email,
     headline: obj.headline,
-    avatar: obj.avatar,
+    avatar,
     coverPhoto: obj.coverPhoto,
     location: obj.location,
     profileViews: obj.profileViews,

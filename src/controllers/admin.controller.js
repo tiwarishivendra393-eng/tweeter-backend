@@ -9,6 +9,7 @@ import Connection from "../models/Connection.js";
 import JobApplication from "../models/JobApplication.js";
 import ApiError from "../utils/ApiError.js";
 import createNotificationUtil from "../utils/createNotification.js";
+import { normalizeUsername } from "../utils/username.js";
 import {
   applicationStatusMessage,
   applicationToJSON,
@@ -126,7 +127,8 @@ export const getUser = async (req, res, next) => {
 
 export const createUser = async (req, res, next) => {
   try {
-    const { name, email, password, role, headline, location, about } = req.body;
+    const { name, email, password, role, headline, location, about, username } =
+      req.body;
 
     if (!name || !email || !password) {
       throw new ApiError(400, "Name, email, and password are required");
@@ -135,8 +137,24 @@ export const createUser = async (req, res, next) => {
     const existing = await User.findOne({ email: email.toLowerCase() });
     if (existing) throw new ApiError(400, "Email already in use");
 
+    let finalUsername = normalizeUsername(
+      username ||
+        String(name)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "_")
+          .replace(/^_|_$/g, "")
+          .slice(0, 20)
+    );
+    if (!finalUsername || finalUsername.length < 3) {
+      finalUsername = `user${Date.now().toString().slice(-8)}`;
+    }
+    if (await User.findOne({ username: finalUsername })) {
+      throw new ApiError(400, "Username already taken");
+    }
+
     const user = await User.create({
       name,
+      username: finalUsername,
       email,
       password,
       role: role || "user",
@@ -151,6 +169,9 @@ export const createUser = async (req, res, next) => {
       data: { user: user.toPublicJSON() },
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return next(new ApiError(400, "Username or email already taken"));
+    }
     next(error);
   }
 };
@@ -162,6 +183,7 @@ export const updateUser = async (req, res, next) => {
 
     const allowed = [
       "name",
+      "username",
       "email",
       "password",
       "role",

@@ -9,8 +9,8 @@ export const getSavedItems = async (req, res, next) => {
       .populate({
         path: "savedPosts",
         populate: [
-          { path: "author", select: "name headline avatar" },
-          { path: "comments.user", select: "name avatar" },
+          { path: "author", select: "name username headline avatar" },
+          { path: "comments.user", select: "name username avatar" },
         ],
       })
       .populate("savedJobs");

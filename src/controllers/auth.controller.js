@@ -7,6 +7,11 @@ import generateToken, {
 import ApiError from "../utils/ApiError.js";
 import { ensureAdminEmail } from "../utils/ensureAdmin.js";
 import { sendOtpEmail, isEmailConfigured } from "../utils/sendEmail.js";
+import {
+  normalizeUsername,
+  isValidUsernameFormat,
+  USERNAME_RULES_MESSAGE,
+} from "../utils/username.js";
 
 const hashOtp = (code) =>
   crypto.createHash("sha256").update(String(code)).digest("hex");
@@ -17,15 +22,26 @@ export const register = async (req, res, next) => {
   try {
     const name = req.body.name.trim();
     const email = req.body.email.trim().toLowerCase();
+    const username = normalizeUsername(req.body.username);
     const { password } = req.body;
 
-    const existing = await User.findOne({ email });
-    if (existing) {
+    if (!isValidUsernameFormat(username)) {
+      throw new ApiError(400, USERNAME_RULES_MESSAGE);
+    }
+
+    const existingEmail = await User.findOne({ email });
+    if (existingEmail) {
       throw new ApiError(400, "Email already registered");
+    }
+
+    const existingUsername = await User.findOne({ username });
+    if (existingUsername) {
+      throw new ApiError(400, "Username already taken");
     }
 
     const user = await User.create({
       name,
+      username,
       email,
       password,
       headline: "New member",
@@ -44,6 +60,15 @@ export const register = async (req, res, next) => {
       data: { user: user.toPublicJSON(), token },
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      const field = Object.keys(error.keyPattern || {})[0];
+      if (field === "username") {
+        return next(new ApiError(400, "Username already taken"));
+      }
+      if (field === "email") {
+        return next(new ApiError(400, "Email already registered"));
+      }
+    }
     next(error);
   }
 };

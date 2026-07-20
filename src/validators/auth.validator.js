@@ -17,6 +17,20 @@ export const registerValidation = [
     .withMessage("Name is required")
     .isLength({ min: 2, max: 80 })
     .withMessage("Name must be between 2 and 80 characters"),
+  body("username")
+    .trim()
+    .notEmpty()
+    .withMessage("Username is required")
+    .customSanitizer((value) =>
+      String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, "")
+    )
+    .matches(/^[a-z0-9_]{3,20}$/)
+    .withMessage(
+      "Username must be 3–20 characters: lowercase letters, numbers, and underscores only"
+    ),
   body("email")
     .trim()
     .normalizeEmail()

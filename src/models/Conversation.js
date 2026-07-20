@@ -27,6 +27,7 @@ conversationSchema.methods.toPublicJSON = function (currentUserId) {
       ? {
           id: other._id.toString(),
           name: other.name,
+          username: other.username || "",
           headline: other.headline,
           avatar: other.avatar,
         }

@@ -6,8 +6,8 @@ import { deliverMessage } from "../services/messageDelivery.js";
 
 const populatePost = (query) =>
   query
-    .populate("author", "name headline avatar")
-    .populate("comments.user", "name avatar");
+    .populate("author", "name username headline avatar")
+    .populate("comments.user", "name username avatar");
 
 const formatPost = (post, userId) => post.toPublicJSON(userId);
 
